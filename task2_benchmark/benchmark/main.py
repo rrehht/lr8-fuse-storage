@@ -79,7 +79,7 @@ def run_backend(backend):
 
     results.append(measure(
         backend, "Sequential Write",
-        [lambda i=i: sequential_write(i) for i in range(20)]
+        [lambda i=i: sequential_write(i) for i in range(100)]
     ))
 
     # Sequential Read: те же файлы
@@ -89,7 +89,7 @@ def run_backend(backend):
             lambda i=i: len(
                 backend.get(f"{prefix}/sequential/{i}.bin")
             )
-            for i in range(20)
+            for i in range(100)
         ]
     ))
 
@@ -120,7 +120,7 @@ def run_backend(backend):
 
     results.append(measure(
         backend, "Small Files",
-        [lambda i=i: small_write(i) for i in range(100)]
+        [lambda i=i: small_write(i) for i in range(1000)]
     ))
 
     # Очистка после теста
@@ -136,10 +136,10 @@ def run_backend(backend):
 def main():
     backends = [
         FilesystemBackend(
-            "s3fs", os.path.expanduser("~/s3fs_mount")
+            "s3fs", os.path.expanduser("~/s3fs_mount_new")
         ),
         FilesystemBackend(
-            "goofys", os.path.expanduser("~/goofys_mount")
+            "goofys", os.path.expanduser("~/goofys_mount_new")
         ),
         S3Backend()
     ]

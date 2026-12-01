@@ -14,18 +14,18 @@ Small Files: создание 100 файлов по 4 KB.
 
 | Backend | Workload | MB/s | IOPS | Avg ms | P95 ms | P99 ms | Errors |
 |---|---|---:|---:|---:|---:|---:|---:|
-| s3fs | Sequential Write | 35.191 | 35.191 | 28.413 | 32.962 | 42.499 | 0 |
-| s3fs | Sequential Read | 172.042 | 172.042 | 5.811 | 10.516 | 12.468 | 0 |
-| s3fs | Random I/O | 1.039 | 266.104 | 3.756 | 5.794 | 6.015 | 0 |
-| s3fs | Small Files | 0.637 | 162.946 | 6.135 | 8.953 | 16.418 | 0 |
-| goofys | Sequential Write | 34.267 | 34.267 | 29.178 | 32.977 | 38.559 | 0 |
-| goofys | Sequential Read | 1654.509 | 1654.509 | 0.603 | 1.082 | 1.319 | 0 |
-| goofys | Random I/O | 16.883 | 4322.033 | 0.23 | 0.246 | 0.433 | 0 |
-| goofys | Small Files | 0.804 | 205.778 | 4.858 | 5.3 | 5.854 | 0 |
-| boto3 | Sequential Write | 41.719 | 41.719 | 23.968 | 26.815 | 30.384 | 0 |
-| boto3 | Sequential Read | 296.723 | 296.723 | 3.369 | 4.048 | 4.601 | 0 |
-| boto3 | Random I/O | 1.349 | 345.279 | 2.895 | 4.366 | 13.51 | 0 |
-| boto3 | Small Files | 0.914 | 234.003 | 4.273 | 4.841 | 6.468 | 0 |
+| s3fs | Sequential Write | 28.908 | 28.908 | 34.589 | 46.399 | 61.745 | 0 |
+| s3fs | Sequential Read | 172.979 | 172.979 | 5.779 | 9.752 | 13.297 | 0 |
+| s3fs | Random I/O | 0.982 | 251.311 | 3.977 | 5.832 | 9.756 | 0 |
+| s3fs | Small Files | 0.611 | 156.4 | 6.391 | 9.138 | 16.138 | 0 |
+| goofys | Sequential Write | 35.458 | 35.458 | 28.197 | 31.987 | 45.866 | 0 |
+| goofys | Sequential Read | 2435.585 | 2435.585 | 0.409 | 0.576 | 0.91 | 0 |
+| goofys | Random I/O | 22.743 | 5822.314 | 0.171 | 0.225 | 0.746 | 0 |
+| goofys | Small Files | 0.738 | 188.834 | 5.294 | 7.962 | 13.095 | 0 |
+| boto3 | Sequential Write | 41.578 | 41.578 | 24.05 | 30.629 | 43.642 | 0 |
+| boto3 | Sequential Read | 272.374 | 272.374 | 3.67 | 4.418 | 5.433 | 0 |
+| boto3 | Random I/O | 1.307 | 334.653 | 2.987 | 4.391 | 10.339 | 0 |
+| boto3 | Small Files | 0.839 | 214.835 | 4.654 | 6.512 | 9.408 | 0 |
 
 ![Throughput](throughput.png)
 
@@ -35,10 +35,10 @@ Small Files: создание 100 файлов по 4 KB.
 
 ## 4. Анализ
 Результаты зависят от накладных расходов FUSE, сетевых запросов, кэширования и особенностей API.
-- Sequential Write: лучший результат по throughput_mbps у boto3 (41.719).
-- Sequential Read: лучший результат по throughput_mbps у goofys (1654.509).
-- Random I/O: лучший результат по iops у goofys (4322.033).
-- Small Files: лучший результат по iops у boto3 (234.003).
+- Sequential Write: лучший результат по throughput_mbps у boto3 (41.578).
+- Sequential Read: лучший результат по throughput_mbps у goofys (2435.585).
+- Random I/O: лучший результат по iops у goofys (5822.314).
+- Small Files: лучший результат по iops у boto3 (214.835).
 
 ## 5. Рекомендации
 - boto3 — для приложений с прямой работой через S3 API.
