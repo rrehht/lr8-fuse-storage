@@ -158,6 +158,22 @@ class HybridStorageManager:
             if not self.metadata:
                 print("Storage is empty")
 
+    def monitor(self):
+        with self.lock:
+            print("\nStorage Monitoring")
+            print("Tier    Files    Size (bytes)")
+            print("-" * 32)
+
+            for tier in ("hot", "warm", "cold"):
+                files = [
+                    m for m in self.metadata.values()
+                    if m.tier == tier
+                ]
+                total_size = sum(m.size for m in files)
+                print(f"{tier.upper():<8}{len(files):<9}{total_size}")
+
+            print("Total files:", len(self.metadata))
+
     def age(self, filename, days):
         # Ускоренная демонстрация политики миграции
         with self.lock:
@@ -189,7 +205,7 @@ def main():
     ).start()
 
     print("Hybrid Storage Ready")
-    print("Commands: put, get, status, migrate, age, exit")
+    print("Commands: put, get, status, monitor, migrate, age, exit")
 
     while True:
         try:
@@ -211,6 +227,9 @@ def main():
 
             elif command == "status":
                 manager.status()
+
+            elif command == "monitor":
+                manager.monitor()
 
             elif command == "migrate":
                 manager.migrate()
