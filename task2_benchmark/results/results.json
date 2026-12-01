@@ -1,0 +1,134 @@
+[
+  {
+    "backend": "s3fs",
+    "workload": "Sequential Write",
+    "throughput_mbps": 35.191,
+    "iops": 35.191,
+    "latency_avg_ms": 28.413,
+    "latency_p95_ms": 32.962,
+    "latency_p99_ms": 42.499,
+    "errors": 0,
+    "completed": 20
+  },
+  {
+    "backend": "s3fs",
+    "workload": "Sequential Read",
+    "throughput_mbps": 172.042,
+    "iops": 172.042,
+    "latency_avg_ms": 5.811,
+    "latency_p95_ms": 10.516,
+    "latency_p99_ms": 12.468,
+    "errors": 0,
+    "completed": 20
+  },
+  {
+    "backend": "s3fs",
+    "workload": "Random I/O",
+    "throughput_mbps": 1.039,
+    "iops": 266.104,
+    "latency_avg_ms": 3.756,
+    "latency_p95_ms": 5.794,
+    "latency_p99_ms": 6.015,
+    "errors": 0,
+    "completed": 100
+  },
+  {
+    "backend": "s3fs",
+    "workload": "Small Files",
+    "throughput_mbps": 0.637,
+    "iops": 162.946,
+    "latency_avg_ms": 6.135,
+    "latency_p95_ms": 8.953,
+    "latency_p99_ms": 16.418,
+    "errors": 0,
+    "completed": 100
+  },
+  {
+    "backend": "goofys",
+    "workload": "Sequential Write",
+    "throughput_mbps": 34.267,
+    "iops": 34.267,
+    "latency_avg_ms": 29.178,
+    "latency_p95_ms": 32.977,
+    "latency_p99_ms": 38.559,
+    "errors": 0,
+    "completed": 20
+  },
+  {
+    "backend": "goofys",
+    "workload": "Sequential Read",
+    "throughput_mbps": 1654.509,
+    "iops": 1654.509,
+    "latency_avg_ms": 0.603,
+    "latency_p95_ms": 1.082,
+    "latency_p99_ms": 1.319,
+    "errors": 0,
+    "completed": 20
+  },
+  {
+    "backend": "goofys",
+    "workload": "Random I/O",
+    "throughput_mbps": 16.883,
+    "iops": 4322.033,
+    "latency_avg_ms": 0.23,
+    "latency_p95_ms": 0.246,
+    "latency_p99_ms": 0.433,
+    "errors": 0,
+    "completed": 100
+  },
+  {
+    "backend": "goofys",
+    "workload": "Small Files",
+    "throughput_mbps": 0.804,
+    "iops": 205.778,
+    "latency_avg_ms": 4.858,
+    "latency_p95_ms": 5.3,
+    "latency_p99_ms": 5.854,
+    "errors": 0,
+    "completed": 100
+  },
+  {
+    "backend": "boto3",
+    "workload": "Sequential Write",
+    "throughput_mbps": 41.719,
+    "iops": 41.719,
+    "latency_avg_ms": 23.968,
+    "latency_p95_ms": 26.815,
+    "latency_p99_ms": 30.384,
+    "errors": 0,
+    "completed": 20
+  },
+  {
+    "backend": "boto3",
+    "workload": "Sequential Read",
+    "throughput_mbps": 296.723,
+    "iops": 296.723,
+    "latency_avg_ms": 3.369,
+    "latency_p95_ms": 4.048,
+    "latency_p99_ms": 4.601,
+    "errors": 0,
+    "completed": 20
+  },
+  {
+    "backend": "boto3",
+    "workload": "Random I/O",
+    "throughput_mbps": 1.349,
+    "iops": 345.279,
+    "latency_avg_ms": 2.895,
+    "latency_p95_ms": 4.366,
+    "latency_p99_ms": 13.51,
+    "errors": 0,
+    "completed": 100
+  },
+  {
+    "backend": "boto3",
+    "workload": "Small Files",
+    "throughput_mbps": 0.914,
+    "iops": 234.003,
+    "latency_avg_ms": 4.273,
+    "latency_p95_ms": 4.841,
+    "latency_p99_ms": 6.468,
+    "errors": 0,
+    "completed": 100
+  }
+]
