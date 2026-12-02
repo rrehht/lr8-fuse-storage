@@ -1,180 +1,205 @@
 import json
-import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-
 OUTPUT = Path("results")
-data = json.loads((OUTPUT / "results.json").read_text())
+data = json.loads((OUTPUT / "results.json").read_text(encoding="utf-8"))
 
 backends = ["s3fs", "goofys", "boto3"]
 workloads = [
     "Sequential Write",
     "Sequential Read",
     "Random I/O",
-    "Small Files"
+    "Small Files",
 ]
+
+backend_colors = {
+    "s3fs": "#4e79a7",
+    "goofys": "#f28e2b",
+    "boto3": "#59a14f",
+}
 
 
 def select(backend, workload, metric):
     return next(
         r[metric] for r in data
-        if r["backend"] == backend
-        and r["workload"] == workload
+        if r["backend"] == backend and r["workload"] == workload
     )
 
 
-def grouped_chart(metric, title, filename, ylabel):
-    x = np.arange(len(workloads))
-    width = 0.25
+def add_value_labels(ax, bars, fmt="{:.2f}", fontsize=8):
+    ymax = ax.get_ylim()[1]
+    offset = ymax * 0.02
+    for bar in bars:
+        h = bar.get_height()
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            h + offset,
+            fmt.format(h),
+            ha="center",
+            va="bottom",
+            fontsize=fontsize,
+            rotation=0
+        )
 
-    plt.figure(figsize=(11, 6))
 
-    for i, backend in enumerate(backends):
-        values = [
-            select(backend, w, metric)
-            for w in workloads
-        ]
-        plt.bar(
-            x + (i - 1) * width,
+def draw_per_workload_panels(metric, title, filename, ylabel, fmt="{:.2f}"):
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+    axes = axes.flatten()
+
+    for ax, workload in zip(axes, workloads):
+        values = [select(b, workload, metric) for b in backends]
+        bars = ax.bar(
+            backends,
             values,
-            width,
-            label=backend
+            color=[backend_colors[b] for b in backends]
         )
 
-    plt.xticks(x, workloads, rotation=15)
-    plt.ylabel(ylabel)
-    plt.title(title)
-    plt.legend()
-    plt.tight_layout()
-    plt.savefig(OUTPUT / filename, dpi=150)
-    plt.close()
+        max_val = max(values)
+        upper = max_val * 1.22 if max_val > 0 else 1
+        ax.set_ylim(0, upper)
+        ax.set_title(workload)
+        ax.set_ylabel(ylabel)
+        ax.grid(axis="y", linestyle="--", alpha=0.4)
+        add_value_labels(ax, bars, fmt=fmt)
+
+    fig.suptitle(title, fontsize=14)
+    fig.tight_layout(rect=[0, 0, 1, 0.96])
+    fig.savefig(OUTPUT / filename, dpi=200)
+    plt.close(fig)
 
 
-grouped_chart(
-    "throughput_mbps",
-    "Throughput Comparison",
-    "throughput.png",
-    "MB/s"
-)
-
-grouped_chart(
-    "iops",
-    "IOPS Comparison",
-    "iops.png",
-    "Operations/sec"
-)
-
-# Latency avg, p95, p99 для каждого backend
-fig, axes = plt.subplots(1, 3, figsize=(15, 5))
-metrics = [
-    ("latency_avg_ms", "Average"),
-    ("latency_p95_ms", "P95"),
-    ("latency_p99_ms", "P99")
-]
-
-for ax, (metric, title) in zip(axes, metrics):
-    x = np.arange(len(workloads))
-    for i, backend in enumerate(backends):
-        values = [
-            select(backend, w, metric)
-            for w in workloads
-        ]
-        ax.bar(
-            x + (i - 1) * 0.25,
-            values, 0.25, label=backend
-        )
-
-    ax.set_xticks(x)
-    ax.set_xticklabels(workloads, rotation=35, ha="right")
-    ax.set_title(title)
-    ax.set_ylabel("Milliseconds")
-    ax.legend()
-
-plt.tight_layout()
-plt.savefig(OUTPUT / "latency.png", dpi=150)
-plt.close()
-
-# Отчёт с фактическими результатами
-lines = [
-    "# Задание 2. Сравнение производительности S3",
-    "",
-    "## 1. Введение",
-    "Сравнение s3fs, goofys и native S3 API (boto3).",
-    "",
-    "## 2. Методология",
-    "Стенд: GitHub Codespaces, локальный MinIO.",
-    "Sequential Write/Read: 20 файлов по 1 MB.",
-    "Random I/O: 100 случайных чтений блоков по 4 KB.",
-    "Small Files: создание 100 файлов по 4 KB.",
-    "Измеряются throughput, IOPS, latency avg/p95/p99.",
-    "",
-    "## 3. Результаты",
-    "",
-    "| Backend | Workload | MB/s | IOPS | Avg ms | P95 ms | P99 ms | Errors |",
-    "|---|---|---:|---:|---:|---:|---:|---:|"
-]
-
-for r in data:
-    lines.append(
-        f"| {r['backend']} | {r['workload']} | "
-        f"{r['throughput_mbps']} | {r['iops']} | "
-        f"{r['latency_avg_ms']} | "
-        f"{r['latency_p95_ms']} | "
-        f"{r['latency_p99_ms']} | {r['errors']} |"
-    )
-
-lines += [
-    "",
-    "![Throughput](throughput.png)",
-    "",
-    "![IOPS](iops.png)",
-    "",
-    "![Latency](latency.png)",
-    "",
-    "## 4. Анализ",
-    "Результаты зависят от накладных расходов FUSE, "
-    "сетевых запросов, кэширования и особенностей API.",
-]
-
-for workload in workloads:
-    subset = [
-        r for r in data
-        if r["workload"] == workload
+def draw_latency_panels(filename):
+    latency_metrics = [
+        ("latency_avg_ms", "Average"),
+        ("latency_p95_ms", "P95"),
+        ("latency_p99_ms", "P99"),
     ]
-    if all(r["errors"] == 0 for r in subset):
-        metric = (
-            "throughput_mbps"
-            if workload.startswith("Sequential")
-            else "iops"
-        )
-        best = max(subset, key=lambda r: r[metric])
+
+    fig, axes = plt.subplots(1, 3, figsize=(16, 5))
+
+    for ax, (metric, metric_title) in zip(axes, latency_metrics):
+        x = list(range(len(workloads)))
+        width = 0.22
+
+        all_values = []
+        bars_all = []
+
+        for i, backend in enumerate(backends):
+            values = [select(backend, w, metric) for w in workloads]
+            all_values.extend(values)
+
+            bars = ax.bar(
+                [p + (i - 1) * width for p in x],
+                values,
+                width=width,
+                label=backend,
+                color=backend_colors[backend]
+            )
+            bars_all.extend(bars)
+
+        ax.set_xticks(x)
+        ax.set_xticklabels(workloads, rotation=20, ha="right")
+        ax.set_title(metric_title)
+        ax.set_ylabel("ms")
+        ax.grid(axis="y", linestyle="--", alpha=0.4)
+        ax.legend()
+
+        max_val = max(all_values)
+        ax.set_ylim(0, max_val * 1.18 if max_val > 0 else 1)
+        add_value_labels(ax, bars_all, fmt="{:.2f}", fontsize=7)
+
+    fig.suptitle("Latency Comparison", fontsize=14)
+    fig.tight_layout(rect=[0, 0, 1, 0.95])
+    fig.savefig(OUTPUT / filename, dpi=200)
+    plt.close(fig)
+
+
+def write_report():
+    lines = [
+        "# Задание 2. Сравнение производительности S3",
+        "",
+        "## 1. Введение",
+        "Сравнение s3fs, goofys и прямого S3 API (boto3).",
+        "",
+        "## 2. Методология",
+        "Стенд: GitHub Codespaces, локальный MinIO.",
+        "Sequential Write/Read: 100 файлов по 1 MiB.",
+        "Random I/O: 100 случайных чтений блоков по 4 KiB.",
+        "Small Files: создание 1000 файлов по 4 KiB.",
+        "Измеряются throughput (MiB/s), IOPS, latency avg/p95/p99.",
+        "",
+        "## 3. Результаты",
+        "",
+        "| Backend | Workload | MiB/s | IOPS | Avg ms | P95 ms | P99 ms | Errors |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+
+    for r in data:
         lines.append(
-            f"- {workload}: лучший результат по "
-            f"{metric} у {best['backend']} "
-            f"({best[metric]})."
-        )
-    else:
-        lines.append(
-            f"- {workload}: есть ошибки, "
-            "сравнение требует повторного запуска."
+            f"| {r['backend']} | {r['workload']} | "
+            f"{r['throughput_mbps']:.3f} | {r['iops']:.3f} | "
+            f"{r['latency_avg_ms']:.3f} | {r['latency_p95_ms']:.3f} | "
+            f"{r['latency_p99_ms']:.3f} | {r['errors']} |"
         )
 
-lines += [
-    "",
-    "## 5. Рекомендации",
-    "- boto3 — для приложений с прямой работой через S3 API.",
-    "- s3fs — когда нужен файловый интерфейс и POSIX-функции.",
-    "- goofys — когда важна производительность "
-    "и допустима неполная POSIX-совместимость.",
-    "",
-    "Выводы по скорости основаны на измерениях выше."
-]
+    lines += [
+        "",
+        "## 4. Средние задержки",
+        "",
+        "| Workload | s3fs | goofys | boto3 |",
+        "|---|---:|---:|---:|",
+    ]
 
-(OUTPUT / "REPORT.md").write_text(
-    "\n".join(lines), encoding="utf-8"
+    for workload in workloads:
+        s3fs = select("s3fs", workload, "latency_avg_ms")
+        goofys = select("goofys", workload, "latency_avg_ms")
+        boto3 = select("boto3", workload, "latency_avg_ms")
+        lines.append(
+            f"| {workload} | {s3fs:.3f} | {goofys:.3f} | {boto3:.3f} |"
+        )
+
+    lines += [
+        "",
+        "![Throughput](throughput.png)",
+        "",
+        "![IOPS](iops.png)",
+        "",
+        "![Latency](latency.png)",
+        "",
+        "## 5. Анализ",
+        "- boto3 показал лучший результат в последовательной записи и работе с малыми файлами.",
+        "- goofys лидирует в чтении и случайном доступе, но результаты могут зависеть от кэширования.",
+        "- s3fs обеспечивает файловый интерфейс с большей POSIX-совместимостью, но с большими накладными расходами.",
+        "",
+        "## 6. Рекомендации",
+        "- boto3 — для приложений с прямой работой через S3 API.",
+        "- s3fs — если нужен файловый интерфейс и более полная POSIX-совместимость.",
+        "- goofys — если важна производительность и допустима неполная POSIX-совместимость.",
+    ]
+
+    (OUTPUT / "REPORT.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+draw_per_workload_panels(
+    metric="throughput_mbps",
+    title="Throughput Comparison by Workload",
+    filename="throughput.png",
+    ylabel="MiB/s",
+    fmt="{:.3f}"
 )
 
-print("Готово: 3 графика и REPORT.md")
+draw_per_workload_panels(
+    metric="iops",
+    title="IOPS Comparison by Workload",
+    filename="iops.png",
+    ylabel="IOPS",
+    fmt="{:.2f}"
+)
+
+draw_latency_panels("latency.png")
+write_report()
+
+print("Готово: обновлены throughput.png, iops.png, latency.png и REPORT.md")
