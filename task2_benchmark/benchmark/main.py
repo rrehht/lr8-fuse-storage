@@ -66,69 +66,93 @@ def measure(backend, workload, operations):
 def run_backend(backend):
     results = []
     prefix = "lab8-" + uuid.uuid4().hex
-    keys = []
-
-    # Sequential Write: 20 файлов по 1 MB
     data = os.urandom(1024 * 1024)
+    small = os.urandom(4096)
+    preparation = S3Backend()
 
-    def sequential_write(i):
-        key = f"{prefix}/sequential/{i}.bin"
-        backend.put(key, data)
-        keys.append(key)
-        return len(data)
+    write_keys = [
+        f"{prefix}/sequential/{i}.bin"
+        for i in range(100)
+    ]
+    read_keys = [
+        f"{prefix}-read/{i}.bin"
+        for i in range(100)
+    ]
+    random_keys = [
+        f"{prefix}-random/{i}.bin"
+        for i in range(100)
+    ]
+    small_keys = [
+        f"{prefix}/small/{i}.bin"
+        for i in range(1000)
+    ]
 
-    results.append(measure(
-        backend, "Sequential Write",
-        [lambda i=i: sequential_write(i) for i in range(100)]
-    ))
-
-    # Sequential Read: те же файлы
-    results.append(measure(
-        backend, "Sequential Read",
-        [
-            lambda i=i: len(
-                backend.get(f"{prefix}/sequential/{i}.bin")
-            )
-            for i in range(100)
-        ]
-    ))
-
-    # Random I/O: случайное чтение блоков по 4 KB
-    # Для всех решений используется одинаковый набор смещений
     rng = np.random.default_rng(42)
     offsets = rng.integers(0, 256, size=100) * 4096
-    key = f"{prefix}/sequential/0.bin"
 
-    results.append(measure(
-        backend, "Random I/O",
-        [
-            lambda offset=int(offset): len(
-                backend.read_range(key, offset, 4096)
+    def write(key, payload):
+        backend.put(key, payload)
+        return len(payload)
+
+    def checked_size(payload, expected):
+        if len(payload) != expected:
+            raise IOError(
+                f"Expected {expected} bytes, got {len(payload)}"
             )
-            for offset in offsets
-        ]
-    ))
+        return len(payload)
 
-    # Small Files: создание 100 файлов по 4 KB
-    small = os.urandom(4096)
+    try:
+        # Подготовка объектов через S3 API вне замеров
+        for key in read_keys + random_keys:
+            preparation.put(key, data)
 
-    def small_write(i):
-        key = f"{prefix}/small/{i}.bin"
-        backend.put(key, small)
-        keys.append(key)
-        return len(small)
+        # Sequential Write: 100 файлов по 1 MiB
+        results.append(measure(
+            backend, "Sequential Write",
+            [
+                lambda key=key: write(key, data)
+                for key in write_keys
+            ]
+        ))
 
-    results.append(measure(
-        backend, "Small Files",
-        [lambda i=i: small_write(i) for i in range(1000)]
-    ))
+        # Sequential Read: чтение новых для клиента объектов
+        results.append(measure(
+            backend, "Sequential Read",
+            [
+                lambda key=key: checked_size(
+                    backend.get(key), len(data)
+                )
+                for key in read_keys
+            ]
+        ))
 
-    # Очистка после теста
-    for key in reversed(keys):
-        try:
-            backend.delete(key)
-        except Exception as e:
-            print(f"Ошибка очистки {key}: {e}")
+        # Random I/O: один случайный блок из каждого объекта
+        results.append(measure(
+            backend, "Random I/O",
+            [
+                lambda key=key, offset=int(offset): checked_size(
+                    backend.read_range(key, offset, 4096), 4096
+                )
+                for key, offset in zip(random_keys, offsets)
+            ]
+        ))
+
+        # Small Files: 1000 файлов по 4 KiB
+        results.append(measure(
+            backend, "Small Files",
+            [
+                lambda key=key: write(key, small)
+                for key in small_keys
+            ]
+        ))
+
+    finally:
+        # Очистка тестовых объектов вне замеров
+        for key in write_keys + read_keys + random_keys + small_keys:
+            try:
+                preparation.delete(key)
+            except Exception as e:
+                print(f"Ошибка очистки {key}: {e}")
 
     return results
 
